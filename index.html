@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POTOBOK.KODOL — Industrial Photobooth Studio</title>
+  <meta name="description" content="Studio fotobox bergaya industrial dengan efek film real-time dan pilihan kartu/frame cetak eksklusif." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="noise-overlay" aria-hidden="true"></div>
+  <div class="grid-overlay" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Industrial Bar -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-badge" aria-hidden="true">
+          <span class="hazard-dot"></span>
+          <span>PK</span>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">POTOBOK<span class="accent">.KODOL</span></h1>
+          <div class="brand-meta">
+            <span id="statusLed" class="status-led standby"></span>
+            <span id="statusText">STANDBY // UNIT-04</span>
+            <span class="sep">|</span>
+            <span id="headerClock" class="mono">--:--:--</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="mode-switch" aria-label="Mode Studio">
+        <button type="button" class="mode-btn active" data-mode="camera" id="modeCameraBtn">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>KAMERA</span>
+        </button>
+        <button type="button" class="mode-btn" data-mode="upload" id="modeUploadBtn">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>UPLOAD</span>
+        </button>
+        <button type="button" class="mode-btn" data-mode="gallery" id="modeGalleryBtn">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          <span>GALERI</span>
+          <span class="badge-count" id="galleryCount">0</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn" id="audioToggleBtn" title="Efek Suara">
+          <svg id="audioOnIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <svg id="audioOffIcon" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <button type="button" class="btn-primary-sm" id="openPreviewBtn">
+          <span>CETAK KARTU</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Studio View (Camera + Upload) -->
+    <main id="studioView" class="workspace">
+      <!-- Left Stage: Viewfinder & Mechanical Deck -->
+      <section class="stage-panel">
+        <div class="panel-frame">
+          <span class="rivet tl"></span><span class="rivet tr"></span>
+          <span class="rivet bl"></span><span class="rivet br"></span>
+
+          <div class="stage-header">
+            <div class="stage-tags">
+              <span class="tag-chip accent" id="activeCardBadge">STRIP-04</span>
+              <span class="tag-chip" id="activeEffectBadge">FX: RAW</span>
+              <span class="tag-chip mono" id="slotProgressBadge">0 / 4 SLOT</span>
+            </div>
+            <div class="stage-utils">
+              <button type="button" class="util-btn active" id="arToggleBtn" title="AI Face Tracking AR">AR: ON</button>
+              <button type="button" class="util-btn active" id="gridToggleBtn" title="Garis Bantu">GRID</button>
+              <button type="button" class="util-btn active" id="mirrorToggleBtn" title="Mirror Kamera">MIRROR</button>
+              <button type="button" class="util-btn" id="camSwitchBtn" title="Ganti Kamera">FLIP</button>
+            </div>
+          </div>
+
+          <!-- Viewfinder -->
+          <div class="viewfinder-wrap">
+            <div class="viewfinder" id="viewfinder">
+              <!-- Live Video (hidden source for canvas rendering) -->
+              <video id="videoEl" autoplay playsinline muted class="hidden"></video>
+              <!-- Live Rendered Canvas -->
+              <canvas id="liveCanvas"></canvas>
+
+              <!-- Reticles & Overlays -->
+              <div class="vf-grid" id="vfGrid" aria-hidden="true">
+                <div class="vf-crosshair"></div>
+                <span class="vf-corner tl"></span>
+                <span class="vf-corner tr"></span>
+                <span class="vf-corner bl"></span>
+                <span class="vf-corner br"></span>
+              </div>
+
+              <!-- HUD Info -->
+              <div class="vf-hud-top" aria-hidden="true">
+                <span>REC <span class="rec-dot"></span> <span id="vfRes">HD</span></span>
+                <span id="vfFaceHud">AR: STANDBY</span>
+              </div>
+              <div class="vf-hud-bottom" aria-hidden="true">
+                <span id="vfSerial">SN: KDL-2026-0001</span>
+                <span id="vfTimerHud">TMR: 3S</span>
+              </div>
+
+              <!-- Countdown & Flash -->
+              <div id="countdownOverlay" class="countdown-overlay hidden">
+                <span id="countdownNum">3</span>
+                <small id="countdownSub">SIAP-SIAP</small>
+              </div>
+              <div id="flashOverlay" class="flash-overlay"></div>
+
+              <!-- Standby / No Camera Fallback -->
+              <div id="standbyOverlay" class="standby-overlay">
+                <div class="standby-box">
+                  <div class="hazard-stripe-bar"></div>
+                  <div class="standby-icon">
+                    <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  </div>
+                  <h2 id="standbyTitle">SINYAL KAMERA STANDBY</h2>
+                  <p id="standbyDesc">Aktifkan webcam untuk jepret langsung, upload foto dari perangkat, atau coba mode demo studio.</p>
+                  <div class="standby-actions">
+                    <button type="button" class="btn-hazard" id="startCamBtn">AKTIFKAN KAMERA</button>
+                    <button type="button" class="btn-steel" id="demoModeBtn">PAKAI FOTO DEMO</button>
+                    <label class="btn-steel file-label">
+                      UPLOAD FOTO
+                      <input type="file" id="quickUploadInput" accept="image/*" multiple hidden />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Upload Dropzone Overlay -->
+              <div id="uploadDropOverlay" class="upload-overlay hidden">
+                <div class="drop-frame" id="dropFrame">
+                  <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <h3>SERET &amp; LEPAS FOTO DI SINI</h3>
+                  <p>Atau pilih hingga <span id="dropSlotCount">4</span> foto sekaligus (JPG, PNG, WEBP)</p>
+                  <div class="standby-actions">
+                    <label class="btn-hazard file-label">
+                      PILIH FILE FOTO
+                      <input type="file" id="bulkUploadInput" accept="image/*" multiple hidden />
+                    </label>
+                    <button type="button" class="btn-steel" id="uploadDemoBtn">ISI DENGAN DEMO</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mechanical Control Deck -->
+          <div class="control-deck">
+            <div class="deck-group">
+              <span class="deck-label">TIMER</span>
+              <div class="seg-group" id="timerGroup">
+                <button type="button" class="seg-btn" data-timer="0">0s</button>
+                <button type="button" class="seg-btn active" data-timer="3">3s</button>
+                <button type="button" class="seg-btn" data-timer="5">5s</button>
+                <button type="button" class="seg-btn" data-timer="10">10s</button>
+              </div>
+            </div>
+
+            <div class="shutter-wrap">
+              <button type="button" class="shutter-btn" id="shutterBtn" title="Ambil Foto (Spasi)">
+                <span class="shutter-inner">
+                  <span class="shutter-dot"></span>
+                </span>
+              </button>
+              <span class="shutter-hint">SPASI / KLIK</span>
+            </div>
+
+            <div class="deck-group right">
+              <button type="button" class="deck-action-btn" id="autoBurstBtn" title="Foto Otomatis Semua Slot">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                <span>AUTO</span>
+              </button>
+              <button type="button" class="deck-action-btn danger" id="resetShotsBtn" title="Hapus Semua Foto Sesi">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                <span>RESET</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Shot Queue Strip -->
+          <div class="shot-queue-wrap">
+            <div class="queue-header">
+              <span class="deck-label">ANTREAN FRAME</span>
+              <div class="queue-actions">
+                <label class="mini-link file-label">
+                  + UPLOAD KE SLOT
+                  <input type="file" id="slotUploadInput" accept="image/*" hidden />
+                </label>
+                <span class="mono muted" id="activeSlotText">TARGET: SLOT 01</span>
+              </div>
+            </div>
+            <div class="shot-queue" id="shotQueue">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Rack: Effects, Cards & Customization -->
+      <aside class="rack-panel">
+        <div class="panel-frame rack-frame">
+          <span class="rivet tl"></span><span class="rivet tr"></span>
+          <span class="rivet bl"></span><span class="rivet br"></span>
+
+          <div class="rack-tabs four-tabs" role="tablist">
+            <button type="button" class="rack-tab active" data-tab="effects" role="tab">
+              <span>01</span> EFEK
+            </button>
+            <button type="button" class="rack-tab" data-tab="tattoo" role="tab">
+              <span>02</span> TATO
+            </button>
+            <button type="button" class="rack-tab" data-tab="cards" role="tab">
+              <span>03</span> KARTU
+            </button>
+            <button type="button" class="rack-tab" data-tab="stamp" role="tab">
+              <span>04</span> LABEL
+            </button>
+          </div>
+
+          <div class="rack-body">
+            <!-- TAB 1: EFFECTS -->
+            <div class="tab-pane active" id="tab-effects">
+              <div class="section-head">
+                <h3>PRESET EFEK FILM</h3>
+                <span class="mono muted">12 FILTER</span>
+              </div>
+              <div class="effects-grid" id="effectsGrid">
+                <!-- Populated dynamically -->
+              </div>
+
+              <div class="divider-line"></div>
+
+              <div class="section-head">
+                <h3>KALIBRASI MANUAL</h3>
+                <button type="button" class="mini-link" id="resetFiltersBtn">RESET</button>
+              </div>
+              <div class="sliders-box">
+                <label class="slider-row">
+                  <div class="slider-meta"><span>GRAIN / NOISE</span><span id="valGrain" class="mono">18%</span></div>
+                  <input type="range" id="rangeGrain" min="0" max="100" value="18" />
+                </label>
+                <label class="slider-row">
+                  <div class="slider-meta"><span>VIGNETTE</span><span id="valVignette" class="mono">25%</span></div>
+                  <input type="range" id="rangeVignette" min="0" max="100" value="25" />
+                </label>
+                <label class="slider-row">
+                  <div class="slider-meta"><span>KONTRAS</span><span id="valContrast" class="mono">105%</span></div>
+                  <input type="range" id="rangeContrast" min="60" max="160" value="105" />
+                </label>
+                <label class="slider-row">
+                  <div class="slider-meta"><span>KECERAHAN</span><span id="valBrightness" class="mono">100%</span></div>
+                  <input type="range" id="rangeBrightness" min="60" max="150" value="100" />
+                </label>
+              </div>
+
+              <div class="toggle-row">
+                <label class="switch-chip">
+                  <input type="checkbox" id="chkScanlines" />
+                  <span>SCANLINES</span>
+                </label>
+                <label class="switch-chip">
+                  <input type="checkbox" id="chkDateStamp" checked />
+                  <span>DATE STAMP</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- TAB 2: TATTOO & INDUSTRIAL OVERLAYS -->
+            <div class="tab-pane" id="tab-tattoo">
+              <div class="section-head">
+                <h3>HELM / AKSESORIS AR WAJAH</h3>
+                <span class="mono muted" id="activeHeadgearName">TANPA</span>
+              </div>
+              <div class="tattoo-grid" id="headgearGrid">
+                <!-- Populated dynamically -->
+              </div>
+
+              <div class="divider-line"></div>
+
+              <div class="section-head">
+                <h3>TATO WAJAH (AUTO-TRACK)</h3>
+                <span class="mono muted" id="activeTattooName">TANPA</span>
+              </div>
+              <div class="tattoo-grid" id="tattooGrid">
+                <!-- Populated dynamically -->
+              </div>
+
+              <div class="divider-line"></div>
+
+              <div class="section-head">
+                <h3>POSISI &amp; WARNA TINTA</h3>
+              </div>
+              <div class="pos-chips" id="tattooPosGrid">
+                <!-- Populated dynamically -->
+              </div>
+
+              <div class="ink-row">
+                <span class="deck-label">TINTA:</span>
+                <div class="ink-swatches" id="tattooColorSwatches">
+                  <button type="button" class="ink-btn active" data-ink="#ff5e1a" title="Hazard Orange" style="background:#ff5e1a"></button>
+                  <button type="button" class="ink-btn" data-ink="#f2b705" title="Warning Yellow" style="background:#f2b705"></button>
+                  <button type="button" class="ink-btn" data-ink="#f0efe9" title="White Ink" style="background:#f0efe9"></button>
+                  <button type="button" class="ink-btn" data-ink="#111111" title="Black Tattoo Ink" style="background:#111111"></button>
+                  <button type="button" class="ink-btn" data-ink="#22c55e" title="Night Vision Green" style="background:#22c55e"></button>
+                </div>
+              </div>
+
+              <div class="sliders-box" style="margin-top:12px;">
+                <label class="slider-row">
+                  <div class="slider-meta"><span>UKURAN TATO</span><span id="valTattooScale" class="mono">100%</span></div>
+                  <input type="range" id="rangeTattooScale" min="50" max="200" value="100" />
+                </label>
+                <label class="slider-row">
+                  <div class="slider-meta"><span>OPASITAS TINTA</span><span id="valTattooOpacity" class="mono">85%</span></div>
+                  <input type="range" id="rangeTattooOpacity" min="20" max="100" value="85" />
+                </label>
+              </div>
+
+              <div class="divider-line"></div>
+
+              <div class="section-head">
+                <h3>FILTER OVERLAY INDUSTRIAL</h3>
+                <button type="button" class="mini-link" id="clearOverlaysBtn">BERSIHKAN</button>
+              </div>
+              <div class="overlay-chips-grid" id="overlayFiltersGrid">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- TAB 3: CARDS -->
+            <div class="tab-pane" id="tab-cards">
+              <div class="section-head">
+                <h3>PILIH KARTU / FRAME</h3>
+                <span class="mono muted">8 TEMPLATE</span>
+              </div>
+              <div class="cards-grid" id="cardsGrid">
+                <!-- Populated dynamically -->
+              </div>
+
+              <div class="divider-line"></div>
+
+              <div class="section-head">
+                <h3>WARNA MATERIAL KARTU</h3>
+                <span class="mono muted" id="themeNameText">CARBON</span>
+              </div>
+              <div class="theme-swatches" id="themeSwatches">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- TAB 3: STAMPS & TEXT -->
+            <div class="tab-pane" id="tab-stamp">
+              <div class="section-head">
+                <h3>LABEL &amp; IDENTITAS</h3>
+                <button type="button" class="mini-link" id="regenSerialBtn">ACAK SERIAL</button>
+              </div>
+
+              <div class="form-stack">
+                <label class="field-group">
+                  <span>JUDUL KARTU</span>
+                  <input type="text" id="inputTitle" maxlength="24" value="POTOBOK.KODOL" placeholder="POTOBOK.KODOL" />
+                </label>
+                <label class="field-group">
+                  <span>SUBTEKS / LOKASI</span>
+                  <input type="text" id="inputSubtitle" maxlength="36" value="UNIT 04 // INDUSTRIAL ZONE" placeholder="Lokasi atau pesan singkat" />
+                </label>
+                <label class="field-group">
+                  <span>NAMA / SHIFT (KHUSUS ID &amp; TICKET)</span>
+                  <input type="text" id="inputOperator" maxlength="20" value="OPERATOR-01" placeholder="Nama kamu" />
+                </label>
+              </div>
+
+              <div class="divider-line"></div>
+
+              <div class="section-head">
+                <h3>STEMPEL INDUSTRIAL</h3>
+                <span class="mono muted">OPSIONAL</span>
+              </div>
+              <div class="stamp-chips" id="stampChips">
+                <!-- Populated dynamically -->
+              </div>
+
+              <div class="divider-line"></div>
+
+              <div class="section-head">
+                <h3>ELEMEN GRAFIS</h3>
+              </div>
+              <div class="toggle-row">
+                <label class="switch-chip">
+                  <input type="checkbox" id="chkBarcode" checked />
+                  <span>BARCODE</span>
+                </label>
+                <label class="switch-chip">
+                  <input type="checkbox" id="chkCropMarks" checked />
+                  <span>CROP MARKS</span>
+                </label>
+                <label class="switch-chip">
+                  <input type="checkbox" id="chkCardDate" checked />
+                  <span>TANGGAL</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Live Card Preview Dock -->
+          <div class="mini-preview-dock">
+            <div class="mini-preview-thumb" id="miniPreviewBtn" title="Klik untuk perbesar & unduh">
+              <canvas id="miniCardCanvas"></canvas>
+            </div>
+            <div class="mini-preview-info">
+              <div class="mini-title" id="miniCardName">STRIP-04</div>
+              <div class="mini-sub mono" id="miniCardMeta">1×4 STRIP • CARBON</div>
+              <button type="button" class="btn-hazard full" id="generateCardBtn">PREVIEW &amp; UNDUH</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Gallery View -->
+    <section id="galleryView" class="gallery-view hidden">
+      <div class="panel-frame gallery-frame">
+        <span class="rivet tl"></span><span class="rivet tr"></span>
+        <span class="rivet bl"></span><span class="rivet br"></span>
+
+        <div class="gallery-header">
+          <div>
+            <h2>ARSIP CETAK SESI</h2>
+            <p class="muted">Semua kartu hasil cetak yang kamu simpan tersimpan lokal di browser ini.</p>
+          </div>
+          <div class="gallery-actions">
+            <button type="button" class="btn-steel" id="backToStudioBtn">KEMBALI KE STUDIO</button>
+            <button type="button" class="btn-steel danger-outline" id="clearGalleryBtn">HAPUS SEMUA</button>
+          </div>
+        </div>
+
+        <div id="galleryGrid" class="gallery-grid">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div id="galleryEmpty" class="gallery-empty">
+          <div class="hazard-stripe-bar short"></div>
+          <h3>BELUM ADA ARSIP CETAK</h3>
+          <p>Ambil foto di studio lalu tekan "Simpan ke Galeri" pada tampilan hasil cetak.</p>
+          <button type="button" class="btn-hazard" id="emptyBackBtn">MULAI FOTO</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Result / Print Modal -->
+  <div id="resultModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-shell">
+      <div class="modal-header">
+        <div>
+          <span class="tag-chip accent" id="modalCardTag">STRIP-04</span>
+          <h2 id="modalTitle">HASIL CETAK SIAP</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeModalBtn" title="Tutup">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-preview-stage">
+          <canvas id="finalCardCanvas"></canvas>
+        </div>
+        <div class="modal-sidebar">
+          <div class="spec-box">
+            <div class="spec-row"><span>TEMPLATE</span><strong id="specTemplate">STRIP-04</strong></div>
+            <div class="spec-row"><span>EFEK</span><strong id="specEffect">RAW</strong></div>
+            <div class="spec-row"><span>SERIAL</span><strong id="specSerial" class="mono">KDL-0001</strong></div>
+            <div class="spec-row"><span>RESOLUSI</span><strong id="specRes" class="mono">1200×3600</strong></div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-hazard full" id="downloadPngBtn">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>UNDUH PNG (HD)</span>
+            </button>
+            <button type="button" class="btn-steel full" id="copyImageBtn">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>SALIN GAMBAR</span>
+            </button>
+            <button type="button" class="btn-steel full" id="saveGalleryBtn">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              <span>SIMPAN KE GALERI</span>
+            </button>
+            <button type="button" class="btn-steel full" id="printCardBtn">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span>CETAK / PRINT</span>
+            </button>
+            <button type="button" class="btn-steel danger-outline full" id="newSessionBtn">
+              <span>FOTO BARU</span>
+            </button>
+          </div>
+
+          <p class="modal-tip">Tip: Kamu masih bisa ganti efek, kartu, atau stempel lalu klik <strong>Preview &amp; Unduh</strong> kapan saja tanpa foto ulang.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/facetrack.js"></script>
+  <script src="js/overlays.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/cards.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
