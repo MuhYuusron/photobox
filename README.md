@@ -1,4 +1,4 @@
-# Industrial Photobooth Studio
+# YU FOTO — Industrial Photobooth Studio
 
 Website fotobox bertema industrial berbasis HTML, CSS, dan JavaScript murni (siap hosting langsung di GitHub Pages, Vercel, atau Netlify).
 

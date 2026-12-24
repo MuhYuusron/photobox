@@ -1,6 +1,6 @@
-// Main controller for POTOBOK.KODOL Industrial Photobooth
+// Main controller for YU FOTO Industrial Photobooth
 (function () {
-  const GALLERY_KEY = 'potobok_kodol_gallery_v1';
+  const GALLERY_KEY = 'yu_foto_gallery_v1';
 
   const state = {
     mode: 'camera', // 'camera' | 'upload' | 'gallery'
@@ -30,7 +30,7 @@
     showBarcode: true,
     showCropMarks: true,
     showCardDate: true,
-    title: 'POTOBOK.KODOL',
+    title: 'YU FOTO',
     subtitle: 'UNIT 04 // INDUSTRIAL ZONE',
     operator: 'OPERATOR-01',
     serial: makeSerial(),
@@ -230,7 +230,7 @@
     ctx.fillText(`DEMO POSE 0${(variant % 4) + 1}`, 0, 178);
     ctx.fillStyle = 'rgba(255,255,255,0.6)';
     ctx.font = '700 14px "JetBrains Mono", monospace';
-    ctx.fillText(`POTOBOK.KODOL // TEST FRAME`, 0, 206);
+    ctx.fillText(`YU FOTO // TEST FRAME`, 0, 206);
     ctx.restore();
 
     return c;
@@ -958,7 +958,7 @@
         if (!found) return;
         const a = document.createElement('a');
         a.href = found.img;
-        a.download = `potobok-kodol-${found.serial}.jpg`;
+        a.download = `yu-foto-${found.serial}.jpg`;
         a.click();
       });
     });
@@ -1195,7 +1195,7 @@
 
     el.downloadPngBtn.addEventListener('click', () => {
       const a = document.createElement('a');
-      a.download = `potobok-kodol-${state.cardId}-${state.serial}.png`;
+      a.download = `yu-foto-${state.cardId}-${state.serial}.png`;
       a.href = el.finalCardCanvas.toDataURL('image/png');
       a.click();
       window.StudioAudio.printDone();

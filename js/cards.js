@@ -81,7 +81,7 @@
     { id: 'classified', label: 'CLASSIFIED' },
     { id: 'approved', label: 'APPROVED' },
     { id: 'unit04', label: 'UNIT-04' },
-    { id: 'kodol', label: 'KODOL LTD' }
+    { id: 'kodol', label: 'YU FOTO LTD' }
   ];
 
   const CARDS = [
@@ -326,7 +326,7 @@
     }
     ctx.restore();
 
-    const title = (state.title || 'POTOBOK.KODOL').toUpperCase();
+    const title = (state.title || 'YU FOTO').toUpperCase();
     const subtitle = (state.subtitle || 'UNIT 04 // INDUSTRIAL ZONE').toUpperCase();
     const operator = (state.operator || 'OPERATOR-01').toUpperCase();
     const serial = state.serial || 'KDL-2026-0001';
@@ -486,7 +486,7 @@
       ctx.fillStyle = theme.accent;
       ctx.font = '700 18px "JetBrains Mono", monospace';
       ctx.textAlign = 'left';
-      ctx.fillText(`KODOL 400 // ${title}`, 86, 68);
+      ctx.fillText(`YU FOTO 400 // ${title}`, 86, 68);
       ctx.textAlign = 'right';
       ctx.fillStyle = theme.dim;
       ctx.fillText(state.showCardDate ? `${serial} • ${dateStr}` : serial, W - 86, 68);
